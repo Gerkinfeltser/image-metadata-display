@@ -9,8 +9,7 @@ npm run compile    # Build TypeScript → out/
 npm run watch      # Auto-rebuild on changes
 npm test          # Run extension tests
 npm run package   # Create .vsix for this machine's platform only
-npm run package:targets  # Release: one .vsix per platform in dist/ (scripts/package-targets.js)
-npx vsce publish --packagePath dist/*.vsix  # Publish all platform packages
+npm run package:targets  # Release: one .vsix per platform in dist/ (see docs/RELEASING.md)
 ```
 
 **Debug**: Press `F5` to launch Extension Development Host
