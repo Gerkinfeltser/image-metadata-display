@@ -27,3 +27,5 @@ Thumbs.db
 # Claude Code
 .mcp.json
 settings.local.json
+# Per-platform VSIX output
+dist/

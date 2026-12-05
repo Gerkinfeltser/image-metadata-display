@@ -65,6 +65,7 @@
     "test": "node ./out/test/runTest.js",
     "build": "npm run compile",
     "package": "vsce package",
+    "package:targets": "node scripts/package-targets.js",
     "publish": "vsce publish"
   },
   "devDependencies": {

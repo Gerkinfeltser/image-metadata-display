@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **macOS:** "Inspect Image Metadata" did nothing because the 0.2.0 package was built on Windows and contained no macOS/Linux ExifTool, and a read then waited forever (Issue #6).
+- ExifTool is now started and checked when the extension initializes; if it cannot start within 20 seconds the extension falls back to a system-installed `exiftool`, and each metadata read gives up with an error after 30 seconds instead of waiting silently.
+- On macOS and Linux the bundled ExifTool is run through `perl`, so it no longer depends on the script's execute permission.
+
+### Changed
+- Releases are packaged per platform (`npm run package:targets`), so each package includes the ExifTool its platform needs.
+
+### Fixed (development)
 - Updated the development packaging-tooling `markdown-it` override from 14.3.1 to 14.3.3 to fix quadratic-time Markdown rendering (GHSA-gfr2-rv44-r23c). No extension runtime change.
 - Updated the development-tooling `undici` override from 7.29.0 to 7.29.1 to fix the BalancedPool TLS certificate-validation bypass (GHSA-w293-vg96-wgc3). No extension runtime change or release is required.
 - Updated the development packaging-tooling `markdown-it` override to 14.3.1 to address GHSA-253c-mchw-3w2r.
