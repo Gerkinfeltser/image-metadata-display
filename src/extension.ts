@@ -6,6 +6,20 @@ import { promisify } from 'util';
 const execFileAsync = promisify(execFile);
 const outputChannel = vscode.window.createOutputChannel('Image Metadata Extension');
 
+// exiftool-vendored never settles a task when it cannot start ExifTool (for
+// example when the platform's exiftool-vendored.* package is missing), so
+// every call into ExifTool gets a time limit.
+const EXIFTOOL_STARTUP_TIMEOUT_MS = 20000;
+const EXIFTOOL_READ_TIMEOUT_MS = 30000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms / 1000} seconds`)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 // Lazy-load ExifTool to avoid import failures crashing the extension
 let ExifToolClass: any = null;
 async function loadExifToolClass() {
@@ -132,10 +146,22 @@ class MetadataProvider implements vscode.TextDocumentContentProvider {
         try {
             // Try to initialize with exiftool-vendored first
             const ExifTool = await loadExifToolClass();
-            this.exifTool = new ExifTool();
-            this.initializationError = null; // Clear any previous errors
-            outputChannel.appendLine('ExifTool (vendored) initialized successfully');
-            return;
+            // On macOS/Linux, run the vendored script as `perl exiftool`
+            // instead of relying on its shebang and execute permission, which
+            // a package built on Windows does not keep.
+            const candidate = new ExifTool({ ignoreShebang: os.platform() !== 'win32' });
+            // Creating the instance starts nothing, so start ExifTool now to
+            // find out whether it actually works on this machine.
+            try {
+                const version = await withTimeout(candidate.version(), EXIFTOOL_STARTUP_TIMEOUT_MS, 'Starting vendored ExifTool');
+                this.exifTool = candidate;
+                this.initializationError = null; // Clear any previous errors
+                outputChannel.appendLine(`ExifTool (vendored) ${version} initialized successfully`);
+                return;
+            } catch (startError) {
+                candidate.end().catch(() => { /* already failing */ });
+                throw startError;
+            }
         } catch (error) {
             const vendoredError = `Failed to initialize vendored ExifTool: ${error instanceof Error ? error.message : String(error)}`;
             outputChannel.appendLine(vendoredError);
@@ -143,7 +169,7 @@ class MetadataProvider implements vscode.TextDocumentContentProvider {
             
             // Fall back to native exiftool
             try {
-                await execFileAsync('exiftool', ['-ver']);
+                await execFileAsync('exiftool', ['-ver'], { timeout: EXIFTOOL_STARTUP_TIMEOUT_MS });
                 this.useNativeExifTool = true;
                 this.initializationError = null; // Clear any previous errors
                 outputChannel.appendLine('Native ExifTool found and will be used as fallback');
@@ -213,14 +239,14 @@ class MetadataProvider implements vscode.TextDocumentContentProvider {
         if (!this.exifTool) throw new Error('Vendored ExifTool not available');
         
         outputChannel.appendLine(`Reading metadata with vendored ExifTool: ${fileUri.fsPath}`);
-        const metadata = await this.exifTool.read(fileUri.fsPath);
+        const metadata = await withTimeout<Record<string, unknown>>(this.exifTool.read(fileUri.fsPath), EXIFTOOL_READ_TIMEOUT_MS, 'Reading metadata with vendored ExifTool');
         outputChannel.appendLine(`Successfully read ${Object.keys(metadata).length} metadata fields using vendored ExifTool`);
         return this.formatMetadata(metadata, fileName, 'Vendored ExifTool');
     }
 
     private async getMetadataWithNative(fileUri: vscode.Uri, fileName: string): Promise<string> {
         outputChannel.appendLine(`Reading metadata with native ExifTool: ${fileUri.fsPath}`);
-        const { stdout } = await execFileAsync('exiftool', ['-json', fileUri.fsPath]);
+        const { stdout } = await execFileAsync('exiftool', ['-json', fileUri.fsPath], { timeout: EXIFTOOL_READ_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 });
         const metadataArray = JSON.parse(stdout);
         const metadata = metadataArray[0] || {};
         outputChannel.appendLine(`Successfully read ${Object.keys(metadata).length} metadata fields using native ExifTool`);
