@@ -8,7 +8,8 @@
 npm run compile    # Build TypeScript → out/
 npm run watch      # Auto-rebuild on changes
 npm test          # Run extension tests
-npm run package   # Create .vsix file
+npm run package   # Create .vsix for this machine's platform only
+npm run package:targets  # Release: one .vsix per platform in dist/ (see docs/RELEASING.md)
 ```
 
 **Debug**: Press `F5` to launch Extension Development Host
@@ -17,7 +18,7 @@ npm run package   # Create .vsix file
 
 - **Extension Entry**: `src/extension.ts` - Main extension logic with ExifTool initialization
 - **ExifTool Loading**: Lazy-loaded with fallback to system-installed ExifTool
-- **Cross-Platform Binaries**: Bundled in `node_modules/exiftool-vendored.exe` (Windows) and `node_modules/exiftool-vendored.pl` (macOS/Linux)
+- **Cross-Platform Binaries**: `exiftool-vendored.exe` (Windows) and `exiftool-vendored.pl` (macOS/Linux). npm installs only the current machine's package, so a plain `npm run package` ships ExifTool for one platform family. Always release with `npm run package:targets` (issues #5, #6).
 
 ## Future Improvements
 

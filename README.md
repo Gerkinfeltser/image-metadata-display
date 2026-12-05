@@ -24,7 +24,7 @@ That's it! ExifTool is now bundled with the extension for all platforms - no add
 
 **Updates**: This extension is distributed exclusively through VS Code Marketplace. All future updates will be delivered automatically through the VS Code extension updater.
 
-> **Note for macOS/Linux users**: Sorry about the ~20MB download size! The extension bundles ExifTool binaries for all platforms to ensure it works out of the box everywhere. Your patience with the extra bytes is appreciated. 🙏
+> **Download size**: The Marketplace serves a separate package for each platform, containing only the ExifTool that platform needs (about 12–13 MB).
 
 ## Usage
 
@@ -44,8 +44,8 @@ That's it! ExifTool is now bundled with the extension for all platforms - no add
 ## Cross-Platform Support
 
 - **Windows**: ✅ Fully supported with bundled ExifTool executable
-- **macOS**: ✅ Fully supported with bundled ExifTool executable
-- **Linux**: ✅ Fully supported with bundled ExifTool executable
+- **macOS**: ✅ Supported with bundled ExifTool (runs with the system Perl)
+- **Linux**: ✅ Supported with bundled ExifTool (needs Perl, which most distributions include)
 
 The extension automatically detects your platform and uses the bundled ExifTool binary. As a fallback, it can also use system-installed ExifTool if available.
 

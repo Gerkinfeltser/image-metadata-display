@@ -6,7 +6,7 @@
     "type": "git",
     "url": "https://github.com/Gerkinfeltser/image-metadata-display.git"
   },
-  "version": "0.2.0",
+  "version": "0.2.1-rc.1",
   "publisher": "Gerkinfeltser",
   "icon": "images/image_metadata_viewer_icon.png",
   "license": "MIT",
@@ -65,6 +65,7 @@
     "test": "node ./out/test/runTest.js",
     "build": "npm run compile",
     "package": "vsce package",
+    "package:targets": "node scripts/package-targets.js",
     "publish": "vsce publish"
   },
   "devDependencies": {
